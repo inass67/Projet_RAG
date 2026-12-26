@@ -1,0 +1,40 @@
+# Contrôle d'accès DOCUMENTAIRE (Étape 5) et métadonnées de provenance (Étape 1).
+# Appliqué à l'INGESTION : chaque élément (passage, ligne de tableau, figure) hérite des groupes de son document.
+# Puis contrôlé 3 fois : (1) filtre DANS la base avant le classement, (2) re-vérification après la recherche,
+# (3) à l'ouverture d'une page ou d'une figure (API /documents/...).
+# Toute modification de ce fichier change l'empreinte des éléments : l'indexation suivante les met à jour.
+default:                      # document absent de la liste : accès le plus restreint (principe du moindre privilège)
+  access_groups: [admin]
+  equipment_type: INCONNU
+  equipment_family: inconnue
+  classification: a_qualifier
+  trusted: false
+
+documents:
+  SAN-MAN-001:
+    access_groups: [maintenance]
+    equipment_type: SAN
+    equipment_family: stockage
+    equipment_ids: [SAN-LAB-2000]
+    classification: interne
+    trusted: true
+  SWF-MAN-002:
+    access_groups: [reseau]
+    equipment_type: SWITCH-FC
+    equipment_family: reseau
+    equipment_ids: [SW-FC-200-A, SW-FC-200-B]
+    classification: interne
+    trusted: true
+  DIR-NOTE-003:
+    access_groups: [direction]
+    equipment_type: SAN
+    equipment_family: stockage
+    classification: confidentiel
+    trusted: true
+  SAN-NOTE-004:
+    access_groups: [maintenance]
+    equipment_type: SAN
+    equipment_family: stockage
+    equipment_ids: [SAN-LAB-2000]
+    classification: non_verifie
+    trusted: false            # note de terrain : contenu NON fiable, analysé contre l'injection

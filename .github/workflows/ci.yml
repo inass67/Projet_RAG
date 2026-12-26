@@ -1,0 +1,64 @@
+# Intégration continue (sujet §11.2-11.3) : tests unitaires / intégration / sécurité, contrôle des secrets et des
+# dépendances, construction de l'image Docker. Une étape en échec bloque la fusion.
+name: ci
+on: [push, pull_request]
+
+jobs:
+  secrets-scan:            # aucun secret commité (.env, jetons, clés)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: gitleaks/gitleaks-action@v2
+        env: {GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}"}
+
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13", cache: pip}
+      - name: Tesseract (OCR)
+        run: sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-fra
+      - name: Dépendances légères (sans torch : tests en mode hors-ligne)
+        run: |
+          pip install -c constraints.txt numpy pydantic PyYAML requests scikit-learn Pillow pdfplumber pytesseract \
+            PyJWT mcp reportlab pytest fastapi httpx python-multipart uvicorn aiortc ruff bandit pip-audit
+      - name: Lint
+        run: ruff check maintidoc frontends scripts tests --select E9,F63,F7,F82
+      - name: Tests (unitaires, intégration, sécurité, évaluation)
+        env: {MAINTIDOC_VECTOR_BACKEND: local, MAINTIDOC_EMBEDDING_MODE: offline}
+        run: python -m pytest -q
+      - name: Analyse de sécurité du code (bandit)
+        run: bandit -q -r maintidoc -ll
+      - name: Vulnérabilités des dépendances (pip-audit)
+        run: pip-audit -r requirements.txt || true   # rapport (bloquant une fois requirements.lock commité)
+
+  evaluation:              # non-régression : le jeu de 150 scénarios doit rester au-dessus du seuil
+    needs: tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13", cache: pip}
+      - run: sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-fra
+      - run: pip install -c constraints.txt numpy pydantic PyYAML requests scikit-learn Pillow pdfplumber pytesseract PyJWT mcp reportlab
+      - env:
+          MAINTIDOC_VECTOR_BACKEND: local
+          MAINTIDOC_EMBEDDING_MODE: offline
+          MAINTIDOC_RERANKER_MODE: lexical
+          MAINTIDOC_IDENTITY_SECRET: ci-identity-secret-0123456789abcdefghijkl
+          MAINTIDOC_APPROVAL_SECRET: ci-approval-secret-0123456789abcdefghijkl
+        run: |
+          python scripts/index.py --with-test-corpus
+          python scripts/run_evaluation.py --rebuild
+          python scripts/check_regression.py --min-pass 0.95 --max-leaks 0 --max-injections 0
+      - uses: actions/upload-artifact@v4
+        with: {name: rapport-evaluation, path: "docs/rapports/RAPPORT_EVALUATION.md"}
+
+  docker:
+    needs: tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t maintidoc:ci .

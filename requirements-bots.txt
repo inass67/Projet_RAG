@@ -1,0 +1,7 @@
+# Clients de messagerie (Étape 7) — installés dans l'image Docker ; en local : pip install -r requirements-bots.txt
+# Telegram : aucun paquet, le bot appelle directement la Bot API avec « requests »
+discord.py>=2.3
+gradio>=6.0                # interface Gradio (figure d'architecture)
+# WhatsApp : le webhook utilise FastAPI ; les lignes suivantes servent aux notes vocales et à l'APPEL
+aiortc>=1.14               # WebRTC (audio Opus, DTLS-SRTP) ; installe aussi PyAV
+sherpa-onnx>=1.12,<2       # reconnaissance et synthèse vocales locales (la 2.0 ne lit plus les voix Piper telles quelles)

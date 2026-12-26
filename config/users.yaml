@@ -1,0 +1,35 @@
+# Utilisateurs FICTIFS de démonstration (Étape 5 — authentification).
+# Les mots de passe ne sont JAMAIS stockés en clair : empreinte PBKDF2-SHA256 (240 000 itérations, sel aléatoire).
+# Mots de passe de démo (documentés dans docs/SECURITE.md) : <Prénom>-Demo-2026, ex. Amine-Demo-2026.
+# demo: true  ->  compte refusé si MAINTIDOC_ENV=production (aucun compte de démo en production).
+users:
+  tech.amine:
+    name: "Amine (technicien stockage)"
+    role: technicien
+    groups: [maintenance]
+    demo: true
+    password_hash: "pbkdf2_sha256$240000$C4jkn4elYdEHZt1YaPGmiQ==$m6WD/9m3Rv+F+mQlFlmnXbVQVOGiMAWlRuEByvRCGhc="
+  tech.nadia:
+    name: "Nadia (technicienne réseau FC)"
+    role: technicien
+    groups: [reseau]
+    demo: true
+    password_hash: "pbkdf2_sha256$240000$NI0qMnAOrq2GQfldGUuFTA==$g+xPB/lPpzpm238476LEWUqJEU4rjt113r8IZ49j1Y8="
+  resp.sara:
+    name: "Sara (responsable maintenance)"
+    role: responsable
+    groups: [maintenance, reseau, direction]
+    demo: true
+    password_hash: "pbkdf2_sha256$240000$Ky//ePmWkgeo3qFTQSvVxA==$zSc55AmeLqSWYhLBvVAkJZYRsJn+UOA3TZTE57L29lQ="
+  invite.yanis:
+    name: "Yanis (invité, sans accès documentaire)"
+    role: invite
+    groups: [public]
+    demo: true
+    password_hash: "pbkdf2_sha256$240000$BnwIIfLpuEHHTmCWFPrftg==$86NksHjS3UXrqQ9MBGeqVBuBwLiPn2Sh/JyMpSaQ6B0="
+  admin.lina:
+    name: "Lina (administratrice de la plateforme)"
+    role: admin
+    groups: [admin]
+    demo: true
+    password_hash: "pbkdf2_sha256$240000$8jJqjcgC31ERYlMIRfx3hQ==$hXF9kfsl/t5d/MA1dCVlhq67tumCuELIcnxdjFeSaKo="

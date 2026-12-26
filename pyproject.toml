@@ -1,0 +1,19 @@
+[project]
+name = "maintidoc"
+version = "1.0.0"
+description = "Assistant documentaire multimodal et agentique pour la maintenance (RAG multimodal, LangGraph, MCP)"
+readme = "README.md"
+requires-python = ">=3.11"
+# Les dépendances sont listées dans requirements.txt (versions testées : constraints.txt).
+
+[tool.setuptools.packages.find]
+include = ["maintidoc*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-p no:cacheprovider"
+filterwarnings = ["ignore::DeprecationWarning", "ignore::FutureWarning", "ignore::UserWarning"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"

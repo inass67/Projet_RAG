@@ -1,0 +1,30 @@
+# RBAC (Role-Based Access Control) — Étape 5.
+# Un RÔLE donne des PERMISSIONS (ce qu'on a le droit de FAIRE).
+# Les GROUPES de l'utilisateur (users.yaml) déterminent ce qu'il a le droit de VOIR (document_acl.yaml).
+# Les deux contrôles sont indépendants : un admin peut gérer la plateforme sans lire les manuels.
+permissions:
+  ask:              "Poser une question à l'assistant"
+  view_documents:   "Ouvrir une page ou une figure citée (filtrée par groupe)"
+  read_history:     "MCP get_equipment_history"
+  read_tickets:     "MCP get_open_tickets"
+  create_ticket:    "Préparer, approuver et créer un ticket (MCP create_ticket avec approbation)"
+  view_audit:       "Consulter le journal d'audit"
+  view_metrics:     "Consulter les métriques de supervision"
+  ingest_documents: "Lancer l'indexation du corpus"
+  upload_documents: "Importer un PDF personnel (visible uniquement par son auteur)"
+  run_evaluation:   "Lancer le jeu d'évaluation"
+
+roles:
+  invite:
+    description: "Visiteur : questions uniquement, groupe public (aucun manuel interne)"
+    permissions: [ask]
+  technicien:
+    description: "Technicien de maintenance"
+    permissions: [ask, view_documents, read_history, read_tickets, create_ticket, upload_documents]
+  responsable:
+    description: "Responsable de maintenance"
+    permissions: [ask, view_documents, read_history, read_tickets, create_ticket, upload_documents, view_audit,
+                  view_metrics, run_evaluation]
+  admin:
+    description: "Administrateur technique (sans accès aux contenus métier)"
+    permissions: [view_audit, view_metrics, ingest_documents, run_evaluation]

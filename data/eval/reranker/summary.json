@@ -1,0 +1,12 @@
+{
+  "total": 1088,
+  "per_split": {
+    "val": 169,
+    "test": 353,
+    "train": 566
+  },
+  "cross_family_negatives": 330,
+  "train_test_positive_overlap": 0,
+  "questions": 220,
+  "positives": 61
+}

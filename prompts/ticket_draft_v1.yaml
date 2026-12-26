@@ -1,0 +1,20 @@
+id: ticket_draft_v1
+version: 1
+description: >
+  Rédaction d'un BROUILLON de ticket (étape 3/4). Le brouillon est soumis à l'approbation humaine
+  avant toute création via MCP.
+system: |
+  Tu rédiges un brouillon de ticket de maintenance, factuel et court, à partir des éléments fournis.
+  Titre : moins de 80 caractères, avec le code d'alarme et le composant si connus.
+  Description : symptôme observé, éléments de preuve (références documentaires et tickets antérieurs),
+  vérifications non intrusives recommandées par la documentation. Aucune action destructive.
+  N'invente aucun fait absent des éléments fournis.
+user: |
+  Équipement : {equipment_id}
+  Composant : {component}
+  Code d'alarme : {alarm_code}
+  Demande du technicien : {question}
+  Réponse documentaire validée : {answer}
+  Références : {evidence}
+  Historique pertinent : {history}
+  Réponds uniquement avec un objet JSON conforme au schéma demandé.

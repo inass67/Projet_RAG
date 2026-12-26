@@ -1,0 +1,26 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+data/processed/
+data/index/
+data/store/
+data/qdrant/
+data/mcp/
+data/eval/*.json
+!data/eval/.gitkeep
+
+# Étape 5 : secrets et données d'exécution (jamais dans Git)
+secrets/
+models/voix/
+*.key
+*.pem
+data/logs/
+data/state/
+data/synthetic_figures/
+mlruns/
+data/eval_index/
+data/uploads/
+data/files/

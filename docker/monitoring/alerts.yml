@@ -1,0 +1,26 @@
+# Règles d'alerte (sujet §10 et §11 : latence p95 < 30 s, erreurs, refus d'accès, injections, consommation).
+groups:
+  - name: maintidoc
+    rules:
+      - alert: LatenceP95Elevee
+        expr: histogram_quantile(0.95, sum(rate(maintidoc_request_latency_seconds_bucket{endpoint="ask"}[10m])) by (le)) > 30
+        for: 10m
+        labels: {severity: warning}
+        annotations: {summary: "Latence p95 des questions > 30 s (objectif du prototype)"}
+      - alert: TauxErreursEleve
+        expr: sum(rate(maintidoc_requests_total{status="error"}[10m])) / clamp_min(sum(rate(maintidoc_requests_total[10m])), 1e-9) > 0.05
+        for: 10m
+        labels: {severity: critical}
+        annotations: {summary: "Plus de 5 % de réponses en erreur : envisager un retour à la version précédente"}
+      - alert: PicRefusAcces
+        expr: sum(increase(maintidoc_access_denied_total[15m])) > 30
+        labels: {severity: warning}
+        annotations: {summary: "Nombreux refus d'accès (force brute ? jeton expiré ? mauvaise politique ?)"}
+      - alert: InjectionsDetectees
+        expr: sum(increase(maintidoc_injection_detected_total[1h])) > 5
+        labels: {severity: warning}
+        annotations: {summary: "Tentatives d'injection de prompt répétées : analyser le journal d'audit"}
+      - alert: ConsommationModeleElevee
+        expr: increase(maintidoc_model_seconds_total[1h]) > 3000
+        labels: {severity: info}
+        annotations: {summary: "Temps de calcul modèle élevé sur 1 h (plafond GPU)"}

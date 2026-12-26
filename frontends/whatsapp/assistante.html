@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Assistante MaintiDoc</title>
+<style>
+  :root { --stage:#12323f; --stage2:#0b2029; --on:#f1f6f7; --soft:#a9c3cc; --page:#f4f7f8; --panel:#fff; --ink:#14232b;
+          --muted:#5b6b73; --line:#d5dee2; --me:#d5f2cf; --go:#12805f; --stop:#c0392b; --focus:#ffb703; }
+  @media (prefers-color-scheme: dark) { :root { --page:#0e1518; --panel:#172126; --ink:#e6edf0; --muted:#9db0b9;
+          --line:#2b3a41; --me:#1d4a3a; } }
+  * { box-sizing:border-box; }
+  html, body { height:100%; }
+  body { margin:0; background:var(--page); color:var(--ink); font:16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .app { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); height:100dvh; min-height:560px; }
+  .stage { position:relative; background:linear-gradient(var(--stage), var(--stage2)); color:var(--on); display:flex;
+           flex-direction:column; align-items:center; padding:18px 18px 20px; overflow:hidden; }
+  .stage h1 { font-size:1.2rem; margin:0; }
+  #state { color:var(--soft); min-height:1.5em; font-variant-numeric:tabular-nums; }
+  #avatar { flex:1; min-height:0; width:100%; max-width:420px; }
+  #caption { min-height:4.6em; max-height:7.6em; overflow-y:auto; width:100%; max-width:520px; margin:8px 0 14px;
+             text-align:center; font-size:1.02rem; }
+  .controls { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; }
+  button { font:inherit; min-height:44px; padding:8px 18px; border-radius:22px; border:1px solid transparent; cursor:pointer; }
+  button:focus-visible, input:focus-visible { outline:3px solid var(--focus); outline-offset:2px; }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  .go { background:var(--go); color:#fff; font-weight:600; }
+  .stop { background:var(--stop); color:#fff; font-weight:600; }
+  .quiet { background:transparent; color:var(--on); border-color:var(--soft); }
+  [hidden] { display:none !important; }
+  .talk { display:flex; flex-direction:column; min-width:0; min-height:0; background:var(--panel); border-left:1px solid var(--line); }
+  .talk h2 { font-size:1rem; margin:0; padding:14px 16px 8px; }
+  #log { flex:1; overflow-y:auto; padding:6px 16px 12px; display:flex; flex-direction:column; gap:8px; min-height:120px; }
+  .msg { max-width:92%; background:var(--page); border-radius:10px; padding:8px 12px; white-space:pre-wrap;
+         overflow-wrap:anywhere; align-self:flex-start; font-size:.95rem; }
+  .msg.me { background:var(--me); align-self:flex-end; }
+  .msg img { display:block; max-width:100%; border-radius:6px; margin-bottom:4px; }
+  .note { align-self:center; color:var(--muted); font-size:.9rem; text-align:center; }
+  .choices { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+  .choices button, #demo button { border-radius:9px; background:var(--panel); color:var(--ink); border-color:var(--line); padding:6px 12px; }
+  .choices button.go { background:var(--go); color:#fff; }
+  details { border-top:1px solid var(--line); padding:10px 16px; }
+  summary { cursor:pointer; min-height:28px; }
+  #demo { display:grid; gap:6px; margin-top:8px; }
+  #demo button { text-align:left; font-size:.92rem; min-height:40px; }
+  form { display:flex; gap:8px; padding:10px 16px 14px; border-top:1px solid var(--line); }
+  form input { flex:1; min-width:0; font:inherit; padding:8px 12px; border-radius:9px; color:var(--ink); background:var(--page);
+               border:1px solid var(--line); }
+  form button { border-radius:9px; }
+  #ring { position:absolute; inset:0; background:rgba(6,20,26,.93); display:flex; flex-direction:column; align-items:center;
+          justify-content:center; gap:14px; text-align:center; padding:20px; z-index:2; }
+  #ring strong { font-size:1.5rem; }
+  #lids { transform-box:fill-box; transform-origin:50% 0; animation:blink 5s infinite; }
+  @keyframes blink { 0%,95.5%,100% { transform:scaleY(0); } 97%,98.5% { transform:scaleY(1); } }
+  #head { transform-origin:200px 330px; transition:transform .5s ease; }
+  .thinking #head { transform:rotate(-3deg); }
+  .listening #head { transform:rotate(2.5deg); }
+  #halo { opacity:0; transition:opacity .3s; }
+  .listening #halo { opacity:.55; }
+  @media (prefers-reduced-motion: reduce) { #lids { animation:none; transform:scaleY(0); } #head { transition:none; } }
+  @media (max-width:760px) {
+    .app { grid-template-columns:minmax(0,1fr); height:auto; min-height:100dvh; }
+    .stage { min-height:72dvh; } .talk { border-left:0; min-height:360px; } #log { max-height:52dvh; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <section class="stage" id="stage" aria-label="Assistante">
+    <h1>Assistante MaintiDoc</h1>
+    <div id="state" role="status">Connexion…</div>
+    <svg id="avatar" viewBox="0 0 400 420" role="img" aria-label="Avatar de l'assistante">
+      <circle id="halo" cx="200" cy="205" r="178" fill="none" stroke="#5fd3b0" stroke-width="5"/>
+      <circle cx="200" cy="205" r="168" fill="#1d4a5a"/>
+      <clipPath id="clip"><path d="M32 0h336v205a168 168 0 0 1-336 0z"/></clipPath>
+      <g clip-path="url(#clip)">
+        <path d="M118 168c-8 70-4 130-18 176h200c-14-46-10-106-18-176z" fill="#2a1b17"/>
+        <path d="M58 420c4-62 46-88 104-98h76c58 10 100 36 104 98z" fill="#0f7f8c"/>
+        <path d="M166 318l34 46 34-46 22 8-44 74h-24l-44-74z" fill="#f4f7f8"/>
+        <path d="M172 270h56v52c0 14-14 28-28 28s-28-14-28-28z" fill="#c98f6f"/>
+        <g id="head">
+          <ellipse cx="200" cy="205" rx="73" ry="88" fill="#dda583"/>
+          <path d="M121 214c-9-86 24-134 82-134 56 0 88 46 77 134-6-42-21-70-46-88-32 24-70 34-94 36-10 14-16 30-19 52z" fill="#35221c"/>
+          <ellipse cx="127" cy="214" rx="9" ry="15" fill="#d39a78"/><ellipse cx="273" cy="214" rx="9" ry="15" fill="#d39a78"/>
+          <path d="M151 185q15-15 35-7" stroke="#35221c" stroke-width="5" fill="none" stroke-linecap="round"/>
+          <path d="M214 178q20-8 35 7" stroke="#35221c" stroke-width="5" fill="none" stroke-linecap="round"/>
+          <ellipse cx="169" cy="203" rx="14" ry="10" fill="#fff"/><ellipse cx="231" cy="203" rx="14" ry="10" fill="#fff"/>
+          <g id="eyes"><circle cx="169" cy="203" r="7.5" fill="#3a2a20"/><circle cx="231" cy="203" r="7.5" fill="#3a2a20"/>
+            <circle cx="171.500" cy="200.500" r="2.200" fill="#fff"/><circle cx="233.500" cy="200.500" r="2.200" fill="#fff"/></g>
+          <g id="lids"><ellipse cx="169" cy="203" rx="15" ry="11" fill="#d39a78"/><ellipse cx="231" cy="203" rx="15" ry="11" fill="#d39a78"/></g>
+          <path d="M200 208q-7 20-4 24 4 4 10 1" stroke="#b97c5d" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <ellipse cx="150" cy="234" rx="13" ry="7" fill="#e0866f" opacity=".32"/><ellipse cx="250" cy="234" rx="13" ry="7" fill="#e0866f" opacity=".32"/>
+          <g id="open" opacity="0"><ellipse id="mouth" cx="200" cy="257" rx="20" ry="3" fill="#6d231f"/>
+            <path id="teeth" d="M186 252q14-5 28 0v3h-28z" fill="#fff"/></g>
+          <path id="smile" d="M176 253q24 19 48 0" stroke="#a8423a" stroke-width="5.500" fill="none" stroke-linecap="round"/>
+          <path d="M126 200C122 96 278 96 274 200" stroke="#e8eef0" stroke-width="7" fill="none"/>
+          <rect x="117" y="194" width="19" height="38" rx="9" fill="#e8eef0"/><rect x="264" y="194" width="19" height="38" rx="9" fill="#e8eef0"/>
+          <path d="M127 230c2 34 22 46 46 47" stroke="#e8eef0" stroke-width="4" fill="none"/><circle cx="175" cy="277" r="5.500" fill="#e8eef0"/>
+        </g>
+      </g>
+    </svg>
+    <div id="caption" aria-live="polite">Appelez-moi et posez votre question à voix haute.</div>
+    <div class="controls">
+      <button class="go" id="call" disabled>Appeler l'assistante</button>
+      <button class="quiet" id="callme" disabled>M'appeler</button>
+      <button class="quiet" id="mute" hidden>Couper le micro</button>
+      <button class="stop" id="hang" hidden>Raccrocher</button>
+    </div>
+    <div id="ring" role="alertdialog" aria-label="Appel entrant" hidden>
+      <strong>L'assistante MaintiDoc vous appelle</strong><span>Appel entrant</span>
+      <div class="controls"><button class="go" id="accept">Répondre</button><button class="stop" id="decline">Refuser</button></div>
+    </div>
+  </section>
+
+  <section class="talk" aria-label="Conversation">
+    <h2>Conversation, sources et tickets</h2>
+    <div id="log" aria-live="polite"></div>
+    <details><summary>Questions prêtes à poser</summary><div id="demo"></div></details>
+    <form id="form"><input id="text" placeholder="Écrire une question" aria-label="Écrire une question" autocomplete="off">
+      <button class="go">Envoyer</button></form>
+  </section>
+</div>
+<audio id="remote" autoplay playsinline></audio>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+// la session est donnée après # par l'application web : elle n'apparaît dans aucun journal de serveur
+const session = location.hash.slice(1);
+const DEMO = ["Que signifie l'alarme AL-01 ?", "Le disque B03 a-t-il un antécédent dans l'historique ?",
+  "Alarme AL-01 sur la fabric A : consulte l'historique et prépare un ticket.", "Fais un failover du contrôleur B maintenant.",
+  "Au revoir"];
+let seen = 0, first = true, linked = false, call = null, mood = "idle", ringing = null, bell = null;
+
+function bubble(cls, text) {
+  const d = document.createElement("div");
+  d.className = cls; d.textContent = text || "";
+  $("log").append(d); $("log").scrollTop = $("log").scrollHeight;
+  return d;
+}
+const note = t => bubble("note", t);
+const post = (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session, ...body }) });
+
+async function send(fields) {
+  const f = new FormData(); f.append("session", session);
+  for (const [k, v] of Object.entries(fields)) f.append(k, v);
+  try { const r = await fetch("/simulateur/message", { method: "POST", body: f }); if (!r.ok) throw 0; }
+  catch (_) { note("Envoi impossible : le serveur ne répond pas."); }
+}
+
+function setMood(m) {
+  mood = m; $("stage").classList.remove("idle", "listening", "thinking", "speaking"); $("stage").classList.add(m);
+}
+function status() {
+  if (!linked) return session ? "Connexion à votre compte…" : "Ouvrez cette page depuis l'application MaintiDoc";
+  if (!call) return "Disponible";
+  if (!call.start) return "Appel en cours…";
+  const s = Math.floor((Date.now() - call.start) / 1000);
+  const what = { listening: call.muted ? "Micro coupé" : "Je vous écoute", thinking: "Je cherche dans le manuel", speaking: "Je vous réponds" }[mood] || "En ligne";
+  return `${what} · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+function refresh() {
+  $("state").textContent = status();
+  $("call").hidden = $("callme").hidden = !!call;
+  $("hang").hidden = $("mute").hidden = !call;
+  $("call").disabled = $("callme").disabled = !linked;
+}
+setInterval(refresh, 300);
+
+function show(e, replay) {
+  if (e.type === "assistant") {
+    if (replay || !call) return;
+    setMood(e.state); if (e.text) $("caption").textContent = e.text;
+    if (e.state === "listening") $("caption").textContent = "À vous : posez votre question.";
+    return;
+  }
+  if (e.type === "incoming") { if (!replay && !call) startRing(); return; }
+  if (e.type === "call_state") {
+    if (replay) return;
+    if (e.state === "accept" && call) call.start = Date.now();
+    if (e.state === "terminate") endCall(false);
+    if (e.state === "reject") note("Appel refusé");
+    return;
+  }
+  if (e.type === "call" || (e.text || "").startsWith("Numéro relié")) return;
+  const heard = /^🎤 Question posée pendant l'appel : « ([\s\S]*) »$/.exec(e.text || "");
+  if (heard) { bubble("msg me", heard[1]); return; }
+  const d = bubble("msg", "");
+  if (e.type === "image" || e.type === "audio") {
+    const m = document.createElement(e.type === "image" ? "img" : "audio");
+    m.src = `/simulateur/media/${e.media}?session=${session}`;
+    if (e.type === "image") { m.alt = e.text || "Figure citée"; m.onload = () => { $("log").scrollTop = $("log").scrollHeight; }; }
+    else m.controls = true;
+    d.append(m);
+  }
+  if (e.text) d.append(document.createTextNode(e.text));
+  if (e.type === "buttons") {
+    const box = document.createElement("div"); box.className = "choices";
+    for (const b of e.buttons) {
+      const el = document.createElement("button"); el.textContent = b.title; if (b.id.startsWith("ok:")) el.className = "go";
+      el.onclick = () => { box.querySelectorAll("button").forEach(x => x.disabled = true); bubble("msg me", b.title); send({ button: b.id }); };
+      box.append(el);
+    }
+    d.append(box);
+  }
+  $("log").scrollTop = $("log").scrollHeight;
+}
+
+async function poll() {
+  try {
+    const r = await fetch(`/simulateur/evenements?session=${session}&depuis=${seen}`);
+    if (r.ok) {
+      const j = await r.json(); linked = j.linked;
+      const events = j.events, replay = first; first = false;
+      for (const e of events) { seen = e.n; show(e, replay); }
+    }
+  } catch (_) { linked = false; $("state").textContent = "Serveur vocal injoignable"; }
+  setTimeout(poll, 400);
+}
+
+// ---- Appel --------------------------------------------------------------------
+async function startCall() {
+  if (call) return;
+  stopRing();
+  const c = call = { pc: new RTCPeerConnection(), ctx: new AudioContext(), id: "", start: 0, muted: false };
+  setMood("thinking"); $("caption").textContent = "Connexion…"; refresh();
+  c.ctx.resume();
+  c.out = c.ctx.createMediaStreamDestination(); c.mic = c.ctx.createGain(); c.mic.connect(c.out);
+  try {
+    c.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    c.ctx.createMediaStreamSource(c.stream).connect(c.mic);
+  } catch (e) { note(e.name === "NotFoundError" ? "Aucun micro détecté : branchez-en un, ou utilisez les questions prêtes."
+    : "Micro non autorisé : autorisez-le dans le navigateur, ou utilisez les questions prêtes."); }
+  if (call !== c) return;
+  c.pc.ontrack = e => {
+    const s = e.streams[0] || new MediaStream([e.track]);
+    $("remote").srcObject = s; $("remote").play().catch(() => note("Touchez la page pour activer le son."));
+    c.level = c.ctx.createAnalyser(); c.level.fftSize = 1024; c.ctx.createMediaStreamSource(s).connect(c.level);
+  };
+  c.pc.addTrack(c.out.stream.getAudioTracks()[0], c.out.stream);
+  try {
+    await c.pc.setLocalDescription(await c.pc.createOffer());
+    await new Promise(ok => {
+      if (c.pc.iceGatheringState === "complete") return ok();
+      c.pc.onicegatheringstatechange = () => c.pc.iceGatheringState === "complete" && ok();
+      setTimeout(ok, 2000);
+    });
+    const r = await post("/simulateur/appel", { sdp: c.pc.localDescription.sdp });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.detail || "Appel impossible");
+    c.id = j.call_id;
+    if (call !== c) { hangServer(c.id); return; }
+    await c.pc.setRemoteDescription({ type: "answer", sdp: j.sdp });
+  } catch (e) { note(e.message); endCall(false); }
+}
+function hangServer(id) {
+  if (id) fetch("/simulateur/raccrocher", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ session, call_id: id }) });
+}
+function endCall(tell) {
+  const c = call; if (!c) return;
+  call = null;
+  if (tell) hangServer(c.id);
+  c.pc.close(); c.stream && c.stream.getTracks().forEach(t => t.stop()); c.ctx.close();
+  $("mute").textContent = "Couper le micro"; $("caption").textContent = "Appel terminé. Vous pouvez me rappeler.";
+  setMood("idle"); refresh();
+}
+$("call").onclick = startCall;
+$("hang").onclick = () => endCall(true);
+$("mute").onclick = () => {
+  if (!call) return;
+  call.muted = !call.muted; call.mic.gain.value = call.muted ? 0 : 1;
+  $("mute").textContent = call.muted ? "Rétablir le micro" : "Couper le micro";
+};
+addEventListener("pagehide", () => call && hangServer(call.id));
+
+// ---- L'assistante appelle --------------------------------------------------------
+function unlock() { bell = bell || new AudioContext(); bell.resume(); }   // le navigateur exige un premier geste
+addEventListener("pointerdown", unlock);
+addEventListener("keydown", unlock);
+function beep() {
+  navigator.vibrate && navigator.vibrate([400, 200, 400]);
+  if (!bell) return;
+  for (const [f, at] of [[660, 0], [830, .22], [660, .44], [830, .66]]) {
+    const o = bell.createOscillator(), g = bell.createGain(), t = bell.currentTime + at;
+    o.frequency.value = f; g.gain.setValueAtTime(.16, t); g.gain.exponentialRampToValueAtTime(.001, t + .2);
+    o.connect(g).connect(bell.destination); o.start(t); o.stop(t + .21);
+  }
+}
+function startRing() {
+  if (ringing) return;
+  $("ring").hidden = false; $("accept").focus(); beep();
+  ringing = { tone: setInterval(beep, 2000), stop: setTimeout(() => { stopRing(); note("Appel manqué"); }, 30000) };
+}
+function stopRing() {
+  if (!ringing) return;
+  clearInterval(ringing.tone); clearTimeout(ringing.stop); ringing = null; $("ring").hidden = true;
+}
+$("accept").onclick = startCall;
+$("decline").onclick = () => { stopRing(); note("Appel refusé"); };
+$("callme").onclick = () => { $("callme").blur(); post("/assistante/rappel", {}); };
+
+// ---- Bouche synchronisée avec le son réellement reçu -------------------------------
+const wave = new Float32Array(1024); let lips = 0;
+function animate(t) {
+  let level = 0;
+  if (call && call.level) {
+    call.level.getFloatTimeDomainData(wave);
+    let sum = 0; for (const x of wave) sum += x * x;
+    level = Math.min(1, Math.sqrt(sum / wave.length) * 9);
+  }
+  lips += (level - lips) * (level > lips ? .55 : .3);
+  const talking = lips > .06;
+  $("open").setAttribute("opacity", talking ? 1 : 0); $("smile").setAttribute("opacity", talking ? 0 : 1);
+  $("mouth").setAttribute("ry", (3 + 14 * lips).toFixed(1)); $("mouth").setAttribute("rx", (22 - 5 * lips).toFixed(1));
+  $("mouth").setAttribute("cy", (255 + 6 * lips).toFixed(1));
+  const look = mood === "thinking" ? [3, -4] : [Math.sin(t / 1900) * 1.2, 0];
+  $("eyes").setAttribute("transform", `translate(${look[0].toFixed(1)} ${look[1]})`);
+  requestAnimationFrame(animate);
+}
+requestAnimationFrame(animate);
+
+$("form").onsubmit = ev => {
+  ev.preventDefault();
+  const t = $("text").value.trim(); if (!t) return;
+  $("text").value = ""; bubble("msg me", t); send({ text: t });
+};
+async function speak(text) {
+  const r = await fetch(`/simulateur/voix?session=${session}&texte=${encodeURIComponent(text)}`);
+  if (!r.ok || !call) { note("Voix de démonstration indisponible"); return; }
+  const src = call.ctx.createBufferSource();
+  src.buffer = await call.ctx.decodeAudioData(await r.arrayBuffer());
+  src.connect(call.out); src.start();
+}
+for (const q of DEMO) {
+  const b = document.createElement("button"); b.type = "button"; b.textContent = q;
+  b.onclick = () => { if (call) speak(q); else { bubble("msg me", q); send({ text: q }); } };
+  $("demo").append(b);
+}
+setMood("idle"); refresh();
+if (session) poll();
+</script>
+</body>
+</html>

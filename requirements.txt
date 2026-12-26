@@ -1,0 +1,50 @@
+# ====================== MaintiDoc — étapes 0 à 7 ======================
+# Installation :  python -m pip install -r requirements.txt -c constraints.txt
+# Versions exactes de VOTRE machine (à commiter pour la reproductibilité) :  python scripts/freeze_env.py
+
+# --- Étape 0 : extraction PDF ---------------------------------------------
+pymupdf>=1.24              # moteur principal (import fitz) — licence AGPL (pdfplumber MIT en repli)
+pdfplumber>=0.11           # moteur de secours, même sortie
+pytesseract>=0.3.10        # OCR (nécessite le binaire Tesseract + langue fra)
+Pillow>=10.0
+numpy>=1.26
+scikit-learn>=1.4          # TF-IDF du mode hors-ligne + reranker adapté léger (étape 6)
+pydantic>=2.6
+PyYAML>=6.0                # prompts versionnés, politiques RBAC / ACL
+requests>=2.31             # API Ollama, clients des interfaces
+reportlab>=4.0             # corpus synthétique (2e famille d'équipements, tests de sécurité)
+
+# --- Étapes 0, 2 et 6 : embeddings BGE-M3, CLIP, reranker bge-reranker-v2-m3 et son fine-tuning ---
+sentence-transformers>=3.0 # installe aussi torch et transformers
+
+# --- Étape 1 : bases vectorielles -----------------------------------------
+qdrant-client>=1.12        # Qdrant (mode embarqué sans serveur, ou serveur docker)
+psycopg[binary]>=3.1       # PostgreSQL (vecteurs + métadonnées)
+pgvector>=0.3              # type vector pour psycopg
+
+# --- Étapes 2 et 3 : frameworks RAG / agent --------------------------------
+langchain-core>=0.3        # prompts, parseur Pydantic, interface retriever
+langgraph>=0.4             # graphe d'états, checkpointer, interruption humaine
+langgraph-checkpoint-sqlite>=2.0  # étape 7 : validation en attente persistante (redémarrage de l'API)
+llama-index-core>=0.12     # adaptateur « RAG documentaire LlamaIndex » (figure d'architecture)
+
+# --- Étape 4 : Model Context Protocol -------------------------------------
+mcp>=1.10                  # SDK officiel (compatible 1.x FastMCP et 2.x MCPServer), transports stdio et HTTP
+
+# --- Étape 5 : sécurité ---------------------------------------------------
+PyJWT>=2.8                 # jetons JWT (identité et approbation)
+
+# --- Étape 6-7 : suivi des expériences ------------------------------------
+mlflow>=2.14               # facultatif : sans MLflow, repli dans data/eval/runs/
+
+# --- Interfaces -----------------------------------------------------------
+fastapi>=0.115
+uvicorn>=0.30
+python-multipart>=0.0.9    # formulaires / upload de photo dans FastAPI
+psutil>=5.9                 # lanceur : arrêt des anciennes versions encore ouvertes
+streamlit>=1.69             # st.iframe (assistante vocale)
+jupyter>=1.0
+
+# --- Tests ----------------------------------------------------------------
+pytest>=8.0
+httpx>=0.27                # client de test FastAPI

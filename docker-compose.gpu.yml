@@ -1,0 +1,12 @@
+# Accélération NVIDIA pour Ollama (Linux ou Windows WSL2, cible : 24 Go de mémoire GPU).
+# Fichier séparé : sur un Mac ou un PC sans GPU NVIDIA, cette réservation empêcherait toute la plateforme de démarrer.
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
